@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Employee Directory — IT Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #040a14;
+      --bg2: #070f1e;
+      --card: #0b1628;
+      --card2: #0e1e36;
+      --border: #0ff2;
+      --cyan: #00f5ff;
+      --purple: #7c3aed;
+      --pink: #f472b6;
+      --green: #00ff88;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #7c8fa6;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,245,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,245,255,.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg2); }
+    ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+
+    /* ── LAYOUT ── */
+    .app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 260px; flex-shrink: 0;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 1.5rem 1rem;
+      position: sticky; top: 0; height: 100vh;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem; font-weight: 900;
+      color: var(--cyan);
+      text-shadow: 0 0 20px #00f5ff55;
+      letter-spacing: 2px;
+      margin-bottom: .25rem;
+    }
+    .logo-sub { font-size: .7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2rem; }
+
+    .sidebar-label {
+      font-size: .65rem; color: var(--muted); letter-spacing: 2px;
+      text-transform: uppercase; margin-bottom: .75rem; padding-left: .5rem;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .7rem .75rem; border-radius: 10px;
+      font-size: .85rem; color: var(--muted); cursor: pointer;
+      transition: all .25s; margin-bottom: .25rem;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--card); color: var(--text); }
+    .nav-item.active { background: var(--cyan)12; color: var(--cyan); border-color: var(--cyan)33; }
+    .nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+
+    .dept-filters { margin-top: 1.5rem; }
+    .dept-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .dept-count {
+      margin-left: auto; font-size: .7rem;
+      background: var(--card2); padding: .1rem .5rem;
+      border-radius: 999px; color: var(--muted);
+    }
+
+    .sidebar-footer {
+      margin-top: auto; padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .admin-avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: .85rem; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    .admin-name { font-size: .82rem; font-weight: 600; }
+    .admin-role { font-size: .7rem; color: var(--muted); }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 1rem;
+      background: rgba(4,10,20,.8);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 10;
+    }
+
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem; font-weight: 700; color: var(--text);
+    }
+
+    .search-wrap {
+      flex: 1; max-width: 420px;
+      position: relative;
+    }
+    .search-icon { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .9rem; }
+    #searchInput {
+      width: 100%; padding: .65rem .9rem .65rem 2.4rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: .85rem;
+      outline: none; transition: border-color .3s, box-shadow .3s;
+    }
+    #searchInput:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px #00f5ff15; }
+    #searchInput::placeholder { color: var(--muted); }
+
+    .topbar-actions { display: flex; gap: .75rem; margin-left: auto; }
+
+    .btn {
+      padding: .6rem 1.25rem; border-radius: 9px;
+      font-size: .8rem; font-weight: 600; cursor: pointer;
+      transition: all .3s; border: none; font-family: 'Inter', sans-serif;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--cyan), var(--purple)); color: #fff; }
+    .btn-primary:hover { box-shadow: 0 0 30px #00f5ff44; transform: translateY(-1px); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .view-toggle {
+      display: flex; gap: .3rem; padding: .3rem;
+      background: var(--card); border-radius: 9px; border: 1px solid var(--border);
+    }
+    .view-btn {
+      padding: .35rem .6rem; border-radius: 6px; cursor: pointer;
+      font-size: .85rem; transition: all .25s; border: none; background: transparent; color: var(--muted);
+    }
+    .view-btn.active { background: var(--cyan)18; color: var(--cyan); }
+
+    /* ── CONTENT ── */
+    .content { padding: 1.5rem 2rem; flex: 1; overflow-y: auto; }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.1rem 1.25rem;
+      display: flex; align-items: center; gap: 1rem;
+      transition: border-color .3s;
+    }
+    .stat-card:hover { border-color: var(--c,var(--cyan)); }
+    .stat-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+      background: var(--c,var(--cyan))18;
+    }
+    .stat-num { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--c,var(--cyan)); line-height: 1; }
+    .stat-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: .2rem; }
+
+    /* ── FILTERS BAR ── */
+    .filters-bar {
+      display: flex; align-items: center; gap: .75rem;
+      margin-bottom: 1.25rem; flex-wrap: wrap;
+    }
+    .filter-chip {
+      padding: .35rem .9rem; border-radius: 999px;
+      font-size: .75rem; font-weight: 600; cursor: pointer;
+      transition: all .25s; border: 1px solid var(--border); color: var(--muted); background: transparent;
+    }
+    .filter-chip.active { background: var(--cyan)15; color: var(--cyan); border-color: var(--cyan)44; }
+    .filter-chip:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+    .sort-select {
+      margin-left: auto; padding: .35rem .9rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--muted); font-size: .78rem;
+      font-family: 'Inter', sans-serif; outline: none; cursor: pointer;
+    }
+
+    /* ── RESULTS COUNT ── */
+    .results-count { font-size: .78rem; color: var(--muted); margin-bottom: 1rem; }
+    .results-count span { color: var(--cyan); font-weight: 600; }
+
+    /* ── GRID VIEW ── */
+    #employeeGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .emp-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.5rem; cursor: pointer;
+      transition: all .3s; position: relative; overflow: hidden;
+    }
+    .emp-card::after {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: linear-gradient(90deg, var(--dept-color, var(--cyan)), transparent);
+      transform: scaleX(0); transform-origin: left; transition: transform .35s;
+    }
+    .emp-card:hover { border-color: var(--dept-color, var(--cyan))55; transform: translateY(-3px); box-shadow: 0 12px 40px #00000055; }
+    .emp-card:hover::after { transform: scaleX(1); }
+
+    .emp-header { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+    .emp-avatar {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; font-weight: 700; color: #fff; flex-shrink: 0;
+      position: relative;
+    }
+    .emp-status-dot {
+      position: absolute; bottom: -2px; right: -2px;
+      width: 12px; height: 12px; border-radius: 50%;
+      border: 2px solid var(--card);
+    }
+    .emp-name { font-weight: 600; font-size: .95rem; margin-bottom: .15rem; }
+    .emp-role { font-size: .78rem; color: var(--muted); }
+
+    .emp-dept {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .25rem .75rem; border-radius: 999px;
+      font-size: .7rem; font-weight: 600; margin-bottom: 1rem;
+      background: var(--dept-color, var(--cyan))15;
+      color: var(--dept-color, var(--cyan));
+      border: 1px solid var(--dept-color, var(--cyan))30;
+    }
+
+    .emp-details { display: flex; flex-direction: column; gap: .45rem; }
+    .emp-detail {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: .78rem; color: var(--muted);
+    }
+    .emp-detail .d-icon { width: 16px; text-align: center; font-size: .8rem; }
+
+    .emp-footer {
+      margin-top: 1rem; padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .emp-id { font-family: 'Orbitron', sans-serif; font-size: .65rem; color: var(--muted); letter-spacing: 1px; }
+    .emp-actions { display: flex; gap: .4rem; }
+    .action-btn {
+      width: 28px; height: 28px; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      transition: all .25s;
+    }
+    .action-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan)10; }
+
+    /* ── LIST VIEW ── */
+    #employeeList { display: none; }
+
+    .list-header {
+      display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr .8fr;
+      gap: 1rem; padding: .6rem 1.25rem;
+      font-size: .7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase;
+      border-bottom: 1px solid var(--border); margin-bottom: .5rem;
+    }
+    .list-row {
+      display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr .8fr;
+      gap: 1rem; padding: .85rem 1.25rem; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: .4rem;
+      transition: all .25s; cursor: pointer;
+    }
+    .list-row:hover { border-color: var(--cyan)44; transform: translateX(4px); }
+    .list-emp { display: flex; align-items: center; gap: .75rem; }
+    .list-avatar { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: .9rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .list-name { font-size: .88rem; font-weight: 500; }
+    .list-id { font-family: 'Orbitron', sans-serif; font-size: .65rem; color: var(--muted); }
+    .list-dept { display: inline-flex; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+    .list-status { display: flex; align-items: center; gap: .4rem; font-size: .78rem; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .list-cell { font-size: .82rem; color: var(--muted); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: #000b;
+      backdrop-filter: blur(8px); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 20px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto;
+      animation: modal-in .3s ease;
+    }
+    @keyframes modal-in { from { opacity:0; transform:translateY(20px) scale(.97); } to { opacity:1; transform:none; } }
+
+    .modal-header {
+      padding: 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-title { font-family: 'Orbitron', sans-serif; font-size: .9rem; color: var(--cyan); }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-size: 1rem; transition: all .25s;
+    }
+    .modal-close:hover { border-color: var(--red); color: var(--red); }
+
+    .modal-body { padding: 1.5rem; }
+
+    .modal-profile { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .modal-avatar {
+      width: 80px; height: 80px; border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .modal-emp-name { font-size: 1.3rem; font-weight: 700; margin-bottom: .25rem; }
+    .modal-emp-role { color: var(--muted); font-size: .88rem; margin-bottom: .5rem; }
+
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .modal-field { background: var(--card); border-radius: 12px; padding: 1rem; }
+    .modal-field-label { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: .35rem; }
+    .modal-field-value { font-size: .88rem; font-weight: 500; }
+
+    .modal-skills { margin-top: 1rem; }
+    .skill-tag {
+      display: inline-block; padding: .25rem .7rem; border-radius: 999px;
+      font-size: .72rem; font-weight: 600; margin: .2rem;
+      background: var(--cyan)12; color: var(--cyan); border: 1px solid var(--cyan)30;
+    }
+
+    /* ── EMPTY ── */
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: .4; }
+    .empty-state h3 { font-family: 'Orbitron', sans-serif; font-size: .9rem; margin-bottom: .5rem; color: var(--text); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--card); border: 1px solid var(--green);
+      border-radius: 12px; padding: .85rem 1.25rem;
+      display: flex; align-items: center; gap: .75rem;
+      color: var(--green); font-size: .85rem; z-index: 200;
+      transform: translateY(100px); opacity: 0;
+      transition: all .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform: none; opacity: 1; }
+
+    /* ── ADD FORM ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: .4rem; }
+    .form-group.full { grid-column: span 2; }
+    .form-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .form-input {
+      padding: .7rem .9rem; background: var(--card);
+      border: 1px solid var(--border); border-radius: 9px;
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: .88rem;
+      outline: none; transition: border-color .3s;
+    }
+    .form-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px #00f5ff10; }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .list-header, .list-row { grid-template-columns: 2fr 1.5fr 1fr; }
+      .list-header .h3, .list-header .h4, .list-row .c3, .list-row .c4 { display: none; }
+    }
+    @media (max-width: 600px) {
+      .modal-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">STAFF_OS</div>
+    <div class="logo-sub">Employee Directory v1.0</div>
+
+    <div class="sidebar-label">Navigation</div>
+    <div class="nav-item active" onclick="setView('all')">
+      <span class="icon">👥</span> All Employees
+    </div>
+    <div class="nav-item" onclick="setView('active')">
+      <span class="icon">✅</span> Active
+    </div>
+    <div class="nav-item" onclick="setView('inactive')">
+      <span class="icon">💤</span> Inactive
+    </div>
+    <div class="nav-item" onclick="setView('remote')">
+      <span class="icon">🌐</span> Remote
+    </div>
+
+    <div class="dept-filters" style="margin-top:1.5rem;">
+      <div class="sidebar-label">Departments</div>
+      <div id="deptNav"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="admin-avatar">MA</div>
+      <div>
+        <div class="admin-name">M. Alshazaly</div>
+        <div class="admin-role">IT Administrator</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="page-title">Employee Directory</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by name, role, department..." oninput="renderAll()"/>
+      </div>
+      <div class="topbar-actions">
+        <div class="view-toggle">
+          <button class="view-btn active" id="gridBtn" onclick="switchView('grid')">⊞</button>
+          <button class="view-btn" id="listBtn" onclick="switchView('list')">☰</button>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Employee</button>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export</button>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- STATS -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- FILTERS -->
+      <div class="filters-bar" id="filtersBar">
+        <button class="filter-chip active" onclick="setDeptFilter('all',this)">All Departments</button>
+      </div>
+
+      <!-- RESULTS COUNT -->
+      <div class="results-count" id="resultsCount"></div>
+
+      <!-- GRID VIEW -->
+      <div id="employeeGrid"></div>
+
+      <!-- LIST VIEW -->
+      <div id="employeeList">
+        <div class="list-header">
+          <div>Employee</div>
+          <div>Department</div>
+          <div class="h3">Role</div>
+          <div class="h4">Location</div>
+          <div>Status</div>
+          <div>Actions</div>
+        </div>
+        <div id="listRows"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- EMPLOYEE DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal" onclick="closeModal(event)">
+  <div class="modal" id="detailModalContent"></div>
+</div>
+
+<!-- ADD EMPLOYEE MODAL -->
+<div class="modal-overlay" id="addModal" onclick="closeAddModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">ADD NEW EMPLOYEE</div>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input class="form-input" id="fn" placeholder="Ahmed"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input class="form-input" id="ln" placeholder="Hassan"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Job Title</label>
+          <input class="form-input" id="title" placeholder="IT Support Specialist"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <select class="form-input" id="deptSel">
+            <option>IT Support</option>
+            <option>Networking</option>
+            <option>Data & Analytics</option>
+            <option>System Admin</option>
+            <option>HR</option>
+            <option>Finance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="email" placeholder="ahmed@company.com"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input class="form-input" id="phone" placeholder="+249 12 345 678"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input class="form-input" id="location" placeholder="Khartoum, Sudan"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-input" id="status">
+            <option>Active</option>
+            <option>Inactive</option>
+            <option>Remote</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Skills (comma-separated)</label>
+          <input class="form-input" id="skills" placeholder="Windows, Active Directory, TCP/IP"/>
+        </div>
+      </div>
+      <div style="margin-top:1.25rem;display:flex;gap:.75rem;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="addEmployee()">Add Employee</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ <span id="toastMsg">Done!</span></div>
+
+<script>
+const DEPT_COLORS = {
+  'IT Support':       '#00f5ff',
+  'Networking':       '#7c3aed',
+  'Data & Analytics': '#f59e0b',
+  'System Admin':     '#00ff88',
+  'HR':               '#f472b6',
+  'Finance':          '#06b6d4',
+};
+
+const DEPT_EMOJIS = {
+  'IT Support': '🖥️', 'Networking': '🌐',
+  'Data & Analytics': '📊', 'System Admin': '🔒',
+  'HR': '👤', 'Finance': '💰',
+};
+
+const STATUS_COLORS = { Active: '#00ff88', Inactive: '#ef4444', Remote: '#f59e0b' };
+
+let employees = [
+  { id:'EMP-001', name:'Khalid Al-Amin',    title:'IT Support Specialist',    dept:'IT Support',       email:'k.alamin@corp.sd',    phone:'+249 91 123 4567', location:'Khartoum',   status:'Active',   skills:['Windows 10/11','TeamViewer','AnyDesk','Hardware'], joined:'Jan 2022' },
+  { id:'EMP-002', name:'Rania Hassan',      title:'Network Engineer',         dept:'Networking',       email:'r.hassan@corp.sd',    phone:'+249 92 234 5678', location:'Khartoum',   status:'Active',   skills:['CCNA','TCP/IP','LAN/WAN','Firewall'], joined:'Mar 2021' },
+  { id:'EMP-003', name:'Omar Babiker',      title:'Data Analyst',             dept:'Data & Analytics', email:'o.babiker@corp.sd',   phone:'+249 93 345 6789', location:'Omdurman',   status:'Remote',   skills:['Power BI','Excel','SQL','Data Cleaning'], joined:'Jun 2022' },
+  { id:'EMP-004', name:'Fatima Zayed',      title:'Systems Administrator',    dept:'System Admin',     email:'f.zayed@corp.sd',     phone:'+249 94 456 7890', location:'Port Sudan',  status:'Active',   skills:['Active Directory','Group Policy','Windows Server','Linux'], joined:'Feb 2020' },
+  { id:'EMP-005', name:'Yousif Mubarak',    title:'HR Officer',               dept:'HR',               email:'y.mubarak@corp.sd',   phone:'+249 95 567 8901', location:'Khartoum',   status:'Active',   skills:['Recruitment','Payroll','MS Office','Communication'], joined:'Aug 2021' },
+  { id:'EMP-006', name:'Amira Salih',       title:'Financial Analyst',        dept:'Finance',          email:'a.salih@corp.sd',     phone:'+249 96 678 9012', location:'Khartoum',   status:'Inactive', skills:['Excel','Odoo ERP','Budgeting','Reporting'], joined:'May 2020' },
+  { id:'EMP-007', name:'Mohamed Idris',     title:'Network Technician',       dept:'Networking',       email:'m.idris@corp.sd',     phone:'+249 97 789 0123', location:'Khartoum',   status:'Active',   skills:['Network+','Cabling','Switches','Routers'], joined:'Sep 2023' },
+  { id:'EMP-008', name:'Hind Osman',        title:'Data Entry Specialist',    dept:'Data & Analytics', email:'h.osman@corp.sd',     phone:'+249 98 890 1234', location:'Remote',      status:'Remote',   skills:['Data Entry','MS Excel','Google Sheets','Accuracy'], joined:'Jan 2023' },
+  { id:'EMP-009', name:'Tariq Al-Nour',     title:'Helpdesk Technician',      dept:'IT Support',       email:'t.alnour@corp.sd',    phone:'+249 99 901 2345', location:'Omdurman',   status:'Active',   skills:['End-User Support','Windows','Ticketing','Remote Support'], joined:'Nov 2022' },
+  { id:'EMP-010', name:'Sara Mustafa',      title:'Business Intelligence Dev',dept:'Data & Analytics', email:'s.mustafa@corp.sd',   phone:'+249 91 012 3456', location:'Khartoum',   status:'Active',   skills:['Power BI','DAX','ETL','Excel'], joined:'Apr 2022' },
+  { id:'EMP-011', name:'Adil Ibrahim',      title:'Senior IT Administrator',  dept:'System Admin',     email:'a.ibrahim@corp.sd',   phone:'+249 92 123 4567', location:'Khartoum',   status:'Active',   skills:['Virtualization','Active Directory','Server 2019','Backup'], joined:'Mar 2019' },
+  { id:'EMP-012', name:'Nadia Al-Rashid',   title:'HR Coordinator',           dept:'HR',               email:'n.alrashid@corp.sd',  phone:'+249 93 234 5678', location:'Remote',      status:'Remote',   skills:['Onboarding','Employee Relations','HRIS','Documentation'], joined:'Jul 2021' },
+];
+
+let currentView = 'grid', deptFilter = 'all', statusFilter = 'all';
+
+function getColor(dept) { return DEPT_COLORS[dept] || '#00f5ff'; }
+function getStatusColor(s) { return STATUS_COLORS[s] || '#7c8fa6'; }
+
+function getInitials(name) {
+  return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+}
+
+function gradientFor(dept) {
+  const c = getColor(dept);
+  const dark = c+'aa';
+  return `linear-gradient(135deg, ${dark}, ${c})`;
+}
+
+// ── RENDER STATS ──
+function renderStats() {
+  const total = employees.length;
+  const active = employees.filter(e=>e.status==='Active').length;
+  const remote = employees.filter(e=>e.status==='Remote').length;
+  const depts = [...new Set(employees.map(e=>e.dept))].length;
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card" style="--c:var(--cyan)">
+      <div class="stat-icon">👥</div>
+      <div><div class="stat-num">${total}</div><div class="stat-label">Total Employees</div></div>
+    </div>
+    <div class="stat-card" style="--c:var(--green)">
+      <div class="stat-icon" style="background:var(--green)18">✅</div>
+      <div><div class="stat-num" style="color:var(--green)">${active}</div><div class="stat-label">Active</div></div>
+    </div>
+    <div class="stat-card" style="--c:var(--yellow)">
+      <div class="stat-icon" style="background:var(--yellow)18">🌐</div>
+      <div><div class="stat-num" style="color:var(--yellow)">${remote}</div><div class="stat-label">Remote</div></div>
+    </div>
+    <div class="stat-card" style="--c:var(--purple)">
+      <div class="stat-icon" style="background:var(--purple)18">🏢</div>
+      <div><div class="stat-num" style="color:var(--purple)">${depts}</div><div class="stat-label">Departments</div></div>
+    </div>
+  `;
+}
+
+// ── RENDER DEPT FILTERS ──
+function renderDeptFilters() {
+  const depts = [...new Set(employees.map(e=>e.dept))];
+  const bar = document.getElementById('filtersBar');
+  const existing = bar.querySelectorAll('.filter-chip:not([data-dept="all"])');
+  existing.forEach(e=>e.remove());
+
+  depts.forEach(d => {
+    const c = getColor(d);
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip';
+    btn.dataset.dept = d;
+    btn.textContent = `${DEPT_EMOJIS[d]||''} ${d}`;
+    btn.onclick = () => setDeptFilter(d, btn);
+    bar.appendChild(btn);
+  });
+
+  // Sidebar dept nav
+  const nav = document.getElementById('deptNav');
+  nav.innerHTML = depts.map(d=>{
+    const count = employees.filter(e=>e.dept===d).length;
+    const c = getColor(d);
+    return `<div class="nav-item" onclick="setDeptFilter('${d}',null)" style="gap:.6rem">
+      <span class="dept-dot" style="background:${c}"></span>
+      <span style="font-size:.82rem">${d}</span>
+      <span class="dept-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── FILTER & SEARCH ──
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  return employees.filter(e => {
+    const matchSearch = !q || e.name.toLowerCase().includes(q) || e.title.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
+    const matchDept = deptFilter === 'all' || e.dept === deptFilter;
+    const matchStatus = statusFilter === 'all' || e.status.toLowerCase() === statusFilter;
+    return matchSearch && matchDept && matchStatus;
+  });
+}
+
+// ── RENDER ALL ──
+function renderAll() {
+  const filtered = getFiltered();
+  document.getElementById('resultsCount').innerHTML =
+    `Showing <span>${filtered.length}</span> of <span>${employees.length}</span> employees`;
+  renderGrid(filtered);
+  renderList(filtered);
+}
+
+// ── GRID ──
+function renderGrid(list) {
+  const grid = document.getElementById('employeeGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">🔍</div>
+      <h3>No employees found</h3>
+      <p>Try adjusting your search or filters.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(e => {
+    const c = getColor(e.dept);
+    const sc = getStatusColor(e.status);
+    return `<div class="emp-card" style="--dept-color:${c}" onclick="openDetail('${e.id}')">
+      <div class="emp-header">
+        <div class="emp-avatar" style="background:${gradientFor(e.dept)}">
+          ${getInitials(e.name)}
+          <div class="emp-status-dot" style="background:${sc}"></div>
+        </div>
+        <div>
+          <div class="emp-name">${e.name}</div>
+          <div class="emp-role">${e.title}</div>
+        </div>
+      </div>
+      <div class="emp-dept" style="--dept-color:${c}">
+        ${DEPT_EMOJIS[e.dept]||''} ${e.dept}
+      </div>
+      <div class="emp-details">
+        <div class="emp-detail"><span class="d-icon">📧</span>${e.email}</div>
+        <div class="emp-detail"><span class="d-icon">📍</span>${e.location}</div>
+        <div class="emp-detail"><span class="d-icon">📅</span>Joined ${e.joined}</div>
+      </div>
+      <div class="emp-footer">
+        <div class="emp-id">${e.id}</div>
+        <div class="emp-actions">
+          <button class="action-btn" onclick="event.stopPropagation();copyEmail('${e.email}')" title="Copy Email">📋</button>
+          <button class="action-btn" onclick="event.stopPropagation();openDetail('${e.id}')" title="View Details">👁</button>
+          <button class="action-btn" onclick="event.stopPropagation();deleteEmp('${e.id}')" title="Delete" style="--cyan:var(--red)" >🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── LIST ──
+function renderList(list) {
+  const rows = document.getElementById('listRows');
+  if (!list.length) {
+    rows.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><h3>No results</h3></div>`;
+    return;
+  }
+  rows.innerHTML = list.map(e => {
+    const c = getColor(e.dept);
+    const sc = getStatusColor(e.status);
+    return `<div class="list-row" onclick="openDetail('${e.id}')">
+      <div class="list-emp">
+        <div class="list-avatar" style="background:${gradientFor(e.dept)}">${getInitials(e.name)}</div>
+        <div><div class="list-name">${e.name}</div><div class="list-id">${e.id}</div></div>
+      </div>
+      <div><span class="list-dept" style="background:${c}18;color:${c};border:1px solid ${c}33">${e.dept}</span></div>
+      <div class="list-cell c3">${e.title}</div>
+      <div class="list-cell c4">${e.location}</div>
+      <div class="list-status">
+        <div class="status-dot" style="background:${sc}"></div>
+        <span style="color:${sc};font-size:.78rem">${e.status}</span>
+      </div>
+      <div style="display:flex;gap:.3rem">
+        <button class="action-btn" onclick="event.stopPropagation();copyEmail('${e.email}')">📋</button>
+        <button class="action-btn" onclick="event.stopPropagation();deleteEmp('${e.id}')" style="--cyan:var(--red)">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DETAIL MODAL ──
+function openDetail(id) {
+  const e = employees.find(x=>x.id===id);
+  if (!e) return;
+  const c = getColor(e.dept);
+  const sc = getStatusColor(e.status);
+  document.getElementById('detailModalContent').innerHTML = `
+    <div class="modal-header">
+      <div class="modal-title">EMPLOYEE PROFILE</div>
+      <button class="modal-close" onclick="document.getElementById('detailModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-profile">
+        <div class="modal-avatar" style="background:${gradientFor(e.dept)}">${getInitials(e.name)}</div>
+        <div>
+          <div class="modal-emp-name">${e.name}</div>
+          <div class="modal-emp-role">${e.title}</div>
+          <span style="background:${c}15;color:${c};border:1px solid ${c}33;padding:.2rem .75rem;border-radius:999px;font-size:.72rem;font-weight:600">${DEPT_EMOJIS[e.dept]||''} ${e.dept}</span>
+          <span style="background:${sc}15;color:${sc};border:1px solid ${sc}33;padding:.2rem .75rem;border-radius:999px;font-size:.72rem;font-weight:600;margin-left:.4rem">● ${e.status}</span>
+        </div>
+      </div>
+      <div class="modal-grid">
+        <div class="modal-field">
+          <div class="modal-field-label">Employee ID</div>
+          <div class="modal-field-value" style="font-family:'Orbitron',sans-serif;font-size:.8rem;color:var(--cyan)">${e.id}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Joined</div>
+          <div class="modal-field-value">${e.joined}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Email</div>
+          <div class="modal-field-value" style="font-size:.82rem">${e.email}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Phone</div>
+          <div class="modal-field-value" style="font-size:.82rem">${e.phone}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Location</div>
+          <div class="modal-field-value">${e.location}</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Department</div>
+          <div class="modal-field-value">${e.dept}</div>
+        </div>
+      </div>
+      <div class="modal-skills" style="margin-top:1rem">
+        <div class="modal-field-label" style="margin-bottom:.5rem">Skills & Tools</div>
+        ${e.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}
+      </div>
+      <div style="margin-top:1.25rem;display:flex;gap:.75rem;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="copyEmail('${e.email}')">📋 Copy Email</button>
+        <button class="btn btn-primary" onclick="document.getElementById('detailModal').classList.remove('open')">Close</button>
+      </div>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('detailModal'))
+    document.getElementById('detailModal').classList.remove('open');
+}
+
+// ── ADD EMPLOYEE ──
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal(e) {
+  if (!e || e.target === document.getElementById('addModal'))
+    document.getElementById('addModal').classList.remove('open');
+}
+
+function addEmployee() {
+  const fn = document.getElementById('fn').value.trim();
+  const ln = document.getElementById('ln').value.trim();
+  if (!fn || !ln) { showToast('⚠️ Please enter a name', '#f59e0b'); return; }
+  const newEmp = {
+    id: 'EMP-' + String(employees.length+1).padStart(3,'0'),
+    name: fn + ' ' + ln,
+    title: document.getElementById('title').value || 'Staff',
+    dept: document.getElementById('deptSel').value,
+    email: document.getElementById('email').value || (fn.toLowerCase()+'.'+ln.toLowerCase()+'@corp.sd'),
+    phone: document.getElementById('phone').value || 'N/A',
+    location: document.getElementById('location').value || 'Khartoum',
+    status: document.getElementById('status').value,
+    skills: document.getElementById('skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+    joined: new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),
+  };
+  employees.unshift(newEmp);
+  closeAddModal();
+  renderStats(); renderDeptFilters(); renderAll();
+  showToast('✅ Employee added successfully');
+}
+
+// ── DELETE ──
+function deleteEmp(id) {
+  if (!confirm('Delete this employee?')) return;
+  employees = employees.filter(e=>e.id!==id);
+  renderStats(); renderDeptFilters(); renderAll();
+  showToast('🗑 Employee removed', '#ef4444');
+}
+
+// ── FILTERS ──
+function setDeptFilter(dept, el) {
+  deptFilter = dept;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else {
+    const chip = document.querySelector(`.filter-chip[data-dept="${dept}"]`);
+    if(chip) chip.classList.add('active');
+  }
+  renderAll();
+}
+
+function setView(v) {
+  statusFilter = v;
+  document.querySelectorAll('.sidebar .nav-item').forEach(n=>n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderAll();
+}
+
+// ── SWITCH VIEW ──
+function switchView(v) {
+  currentView = v;
+  document.getElementById('employeeGrid').style.display = v==='grid' ? 'grid' : 'none';
+  document.getElementById('employeeList').style.display = v==='list' ? 'block' : 'none';
+  document.getElementById('gridBtn').classList.toggle('active', v==='grid');
+  document.getElementById('listBtn').classList.toggle('active', v==='list');
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  const filtered = getFiltered();
+  const rows = [['ID','Name','Title','Department','Email','Phone','Location','Status','Joined']];
+  filtered.forEach(e=>rows.push([e.id,e.name,e.title,e.dept,e.email,e.phone,e.location,e.status,e.joined]));
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'employees.csv';
+  a.click();
+  showToast('⬇ CSV exported successfully');
+}
+
+// ── COPY EMAIL ──
+function copyEmail(email) {
+  navigator.clipboard.writeText(email).then(()=>showToast('📋 Email copied: '+email));
+}
+
+// ── TOAST ──
+function showToast(msg, color='#00ff88') {
+  const t = document.getElementById('toast');
+  t.style.borderColor = color;
+  t.style.color = color;
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ── INIT ──
+renderStats();
+renderDeptFilters();
+renderAll();
+</script>
+</body>
+</html>
